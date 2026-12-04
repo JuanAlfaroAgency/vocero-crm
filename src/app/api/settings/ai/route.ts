@@ -1,4 +1,4 @@
-import { apiError, parseBody, withAuth } from "@/lib/api";
+import { apiError, parseBody, withAuth, withConfigurador } from "@/lib/api";
 import {
   AiCredentialError,
   deleteAiCredential,
@@ -23,7 +23,7 @@ export const GET = withAuth(async (session) => {
   return Response.json(await vistaAjustesIa(session.organizationId));
 });
 
-export const PUT = withAuth(async (session, req: Request) => {
+export const PUT = withConfigurador(async (session, req: Request) => {
   const body = await parseBody(req, aiSettingsPutSchema);
   if (!body.ok) return body.response;
 
@@ -44,7 +44,7 @@ export const PUT = withAuth(async (session, req: Request) => {
   return Response.json(await vistaAjustesIa(session.organizationId));
 });
 
-export const DELETE = withAuth(async (session) => {
+export const DELETE = withConfigurador(async (session) => {
   await deleteAiCredential(session.organizationId);
   return Response.json(await vistaAjustesIa(session.organizationId));
 });

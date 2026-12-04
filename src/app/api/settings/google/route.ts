@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiError, parseBody, withAuth } from "@/lib/api";
+import { apiError, parseBody, withAuth, withConfigurador } from "@/lib/api";
 import { agendaDisabledResponse, agendaEnabled } from "@/server/agenda/flag";
 import { googleConnector } from "@/server/agenda/connectors/google";
 import {
@@ -33,7 +33,7 @@ const credsSchema = z.object({
   calendarId: z.string().trim().optional(),
 });
 
-export const PUT = withAuth(async (session, req: Request) => {
+export const PUT = withConfigurador(async (session, req: Request) => {
   if (!agendaEnabled()) return agendaDisabledResponse();
   const body = await parseBody(req, credsSchema);
   if (!body.ok) return body.response;
@@ -61,7 +61,7 @@ export const PUT = withAuth(async (session, req: Request) => {
   });
 });
 
-export const DELETE = withAuth(async (session) => {
+export const DELETE = withConfigurador(async (session) => {
   if (!agendaEnabled()) return agendaDisabledResponse();
   await deleteGoogleCredentials(session.organizationId);
   return Response.json({ ok: true });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiError, parseBody, withAuth } from "@/lib/api";
+import { apiError, parseBody, withAuth, withConfigurador } from "@/lib/api";
 import { CONNECTOR_ORDER } from "@/lib/agenda-connectors";
 import { agendaDisabledResponse, agendaEnabled } from "@/server/agenda/flag";
 import {
@@ -54,7 +54,7 @@ const putSchema = z.object({
  * una celda. Lo que sí se rechaza es lo que rompería el motor después: una
  * zona horaria que el runtime no conoce, o un conector inexistente.
  */
-export const PUT = withAuth(async (session, req: Request) => {
+export const PUT = withConfigurador(async (session, req: Request) => {
   if (!agendaEnabled()) return agendaDisabledResponse();
   const body = await parseBody(req, putSchema);
   if (!body.ok) return body.response;

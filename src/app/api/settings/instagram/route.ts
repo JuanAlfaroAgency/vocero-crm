@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiError, parseBody, withAuth } from "@/lib/api";
+import { apiError, parseBody, withAuth, withConfigurador } from "@/lib/api";
 import {
   getInstagramCredentialsByOrg,
   saveInstagramCredentials,
@@ -42,7 +42,7 @@ const putSchema = z.object({
  * Guarda la conexión validando ANTES contra la plataforma, igual que el
  * wizard de WhatsApp: un token que no sirve no llega a la base.
  */
-export const PUT = withAuth(async (session, req: Request) => {
+export const PUT = withConfigurador(async (session, req: Request) => {
   if (!isChannelEnabled("instagram")) return channelDisabledResponse();
   const body = await parseBody(req, putSchema);
   if (!body.ok) return body.response;

@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization } from "better-auth/plugins";
 import { getDb, schema } from "@/lib/db";
 import { getEnv } from "@/lib/env";
+import { organizationOptions } from "@/lib/auth/organization-options";
 import {
   AUTH_RATE_LIMIT,
   checkRateLimit,
@@ -67,7 +68,7 @@ function createAuth() {
       requireEmailVerification: false,
       minPasswordLength: 8,
     },
-    plugins: [organization({ creatorRole: "owner" })],
+    plugins: [organization(organizationOptions)],
     // El limitador propio de Better Auth (3 intentos / 10 s en login y
     // registro) lee la IP de los mismos encabezados que el nuestro: detrás
     // de Cloudflare, sin esto, todos los que entran por un mismo borde
