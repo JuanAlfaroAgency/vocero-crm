@@ -185,6 +185,7 @@ export function ConnectorCredentials({
               <Input
                 id={`${connector}-${f.name}`}
                 type={f.secret ? "password" : "text"}
+                autoComplete={f.secret ? "new-password" : "off"}
                 value={values[f.name] ?? ""}
                 placeholder={
                   f.secret && connection?.secretLast4

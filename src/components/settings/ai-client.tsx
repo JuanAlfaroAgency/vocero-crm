@@ -367,7 +367,7 @@ export function AiClient() {
               <Input
                 id="ai-token"
                 type="password"
-                autoComplete="off"
+                autoComplete="new-password"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 placeholder={
