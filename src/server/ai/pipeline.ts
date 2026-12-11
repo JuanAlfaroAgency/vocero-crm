@@ -16,6 +16,11 @@ import {
   type AgentActionType,
 } from "@/server/ai/actions";
 import { HANDOFF_BACKUP_ACK, matchesHandoffIntent } from "@/server/ai/handoff";
+import {
+  apartarTurno,
+  limitesDelAgente,
+  recortarEntrante,
+} from "@/server/ai/limites";
 import { buildAgentSystemPrompt } from "@/server/ai/prompts";
 import {
   atendidoPorPersona,
@@ -225,6 +230,21 @@ export async function runAgentTurn(
     return leido;
   }
 
+  // Tope de gasto: va justo antes de armar la consulta al modelo, así que los
+  // turnos que se resuelven sin él (ventana, patrón de respaldo) no cuentan.
+  // El Laboratorio queda fuera: lo lanza el dueño y tiene un guion finito.
+  if (!conversation.isTest) {
+    const tope = apartarTurno(organizationId, conversationId);
+    if (tope) {
+      console.warn(
+        `[agente] tope de turnos por ${tope} alcanzado en ${conversationId}: pasa a una persona`
+      );
+      await acknowledgeHandoff(conversation);
+      await applyHandoff(conversationId, organizationId, "limite");
+      return leido;
+    }
+  }
+
   const kb = await db
     .select()
     .from(schema.kbEntry)
@@ -270,7 +290,7 @@ export async function runAgentTurn(
       .filter((m) => m.text)
       .map((m) => ({
         role: m.direction === "in" ? ("user" as const) : ("assistant" as const),
-        content: m.text!,
+        content: m.direction === "in" ? recortarEntrante(m.text!) : m.text!,
       })),
     /**
      * Va AL FINAL, después del historial: es el estado de AHORA, y ponerlo
@@ -283,6 +303,7 @@ export async function runAgentTurn(
 
   const result = await chatJson(agentActionSchema(agenda), messages, {
     organizationId,
+    maxTokens: limitesDelAgente().tokensDeRespuesta,
   });
   if (!result.ok) {
     if (result.error === "not_configured") return leido;
@@ -447,7 +468,7 @@ async function persistTestOutbound(
 export async function applyHandoff(
   conversationId: string,
   organizationId: string,
-  reason: "cliente" | "modelo" | "error" | "ventana"
+  reason: "cliente" | "modelo" | "error" | "ventana" | "limite"
 ): Promise<void> {
   const db = getDb();
   const updated = await db

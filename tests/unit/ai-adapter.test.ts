@@ -101,6 +101,41 @@ describe("chatJson (reintentos y errores tipados)", () => {
     expect(JSON.stringify(secondBody.messages)).toContain("STRICT");
   });
 
+  it("con `maxTokens` manda el tope de largo; sin él, no manda nada", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(providerResponse('{"action":"reply","text":"ok"}'))
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const cuerpo = (i: number) =>
+      JSON.parse(fetchMock.mock.calls[i]![1]!.body as string);
+
+    await chatJson(schema, [{ role: "user", content: "hola" }], { maxTokens: 900 });
+    await chatJson(schema, [{ role: "user", content: "hola" }]);
+    expect(cuerpo(0).max_tokens).toBe(900);
+    expect(cuerpo(1)).not.toHaveProperty("max_tokens");
+  });
+
+  it("si el modelo no acepta `max_tokens`, repite sin el tope y contesta", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response("Unsupported parameter: 'max_tokens'", { status: 400 })
+      )
+      .mockResolvedValueOnce(providerResponse('{"action":"reply","text":"ok"}'));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await chatJson(schema, [{ role: "user", content: "hola" }], {
+      maxTokens: 900,
+    });
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(fetchMock.mock.calls[1]![1]!.body as string)
+    ).not.toHaveProperty("max_tokens");
+  });
+
   it("proveedor caído (500 persistente) → error tipado, jamás excepción", async () => {
     const fetchMock = vi
       .fn()

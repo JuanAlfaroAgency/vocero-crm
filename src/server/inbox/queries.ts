@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
+import { reiniciarTopePorHora } from "@/server/ai/limites";
 import { isWindowOpen, windowRemainingMs } from "@/server/inbox/window";
 import type { ConversationDto } from "@/lib/types";
 
@@ -195,5 +196,6 @@ export async function updateConversation(
       )
     )
     .returning();
+  if (patch.reactivate && updated[0]) reiniciarTopePorHora(conversationId);
   return updated[0] ?? null;
 }

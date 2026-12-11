@@ -47,6 +47,8 @@ export async function chatJson<T>(
     model?: string;
     judge?: boolean;
     timeoutMs?: number;
+    /** Largo máximo de la respuesta, en tokens. Ausente o 0 = sin tope. */
+    maxTokens?: number;
     /**
      * De quién es la configuración con la que se paga esta llamada. Sin ella
      * solo cuenta el entorno: no hay fila que consultar ni que pausar.
@@ -91,7 +93,8 @@ export async function chatJson<T>(
         provider,
         model,
         attemptMessages,
-        opts?.timeoutMs
+        opts?.timeoutMs,
+        opts?.maxTokens
       );
       const extracted = extractJson(raw);
       if (extracted === null) {
@@ -160,24 +163,33 @@ async function callProvider(
   provider: AiProvider,
   model: string,
   messages: ChatMessage[],
-  timeoutMs = 60_000
+  timeoutMs = 60_000,
+  maxTokens = 0
 ): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(chatCompletionsUrl(provider.baseUrl), {
-      method: "POST",
-      headers: {
-        // El token jamás se loguea; solo viaja en este header.
-        Authorization: `Bearer ${provider.token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ model, messages }),
-      signal: controller.signal,
-    });
+    const pedir = (tope: { max_tokens?: number }) =>
+      fetch(chatCompletionsUrl(provider.baseUrl), {
+        method: "POST",
+        headers: {
+          // El token jamás se loguea; solo viaja en este header.
+          Authorization: `Bearer ${provider.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ model, messages, ...tope }),
+        signal: controller.signal,
+      });
+    let res = await pedir(maxTokens > 0 ? { max_tokens: maxTokens } : {});
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new ProviderHttpError(res.status, text);
+      let text = await res.text().catch(() => "");
+      // Hay modelos que no aceptan `max_tokens`. Contestar sin ese tope es
+      // mejor que dejar mudo al agente: los topes de turnos siguen puestos.
+      if (maxTokens > 0 && res.status === 400 && text.includes("max_tokens")) {
+        res = await pedir({});
+        text = res.ok ? "" : await res.text().catch(() => "");
+      }
+      if (!res.ok) throw new ProviderHttpError(res.status, text);
     }
     const json = (await res.json()) as {
       choices?: { message?: { content?: string } }[];

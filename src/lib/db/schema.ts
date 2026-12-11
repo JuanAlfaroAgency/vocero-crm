@@ -367,6 +367,7 @@ export const conversation = pgTable(
     handoffReason: text("handoff_reason", {
       // 008: manual_reply = el dueño respondió desde la app del teléfono.
       // hostilidad = el lead se puso agresivo y el agente se retiró.
+      // limite = se alcanzó el tope de turnos del agente (server/ai/limites.ts).
       enum: [
         "cliente",
         "modelo",
@@ -374,6 +375,7 @@ export const conversation = pgTable(
         "ventana",
         "hostilidad",
         "manual_reply",
+        "limite",
       ],
     }),
     lastInboundAt: timestamp("last_inbound_at"),

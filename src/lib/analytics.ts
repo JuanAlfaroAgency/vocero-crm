@@ -275,6 +275,7 @@ export const HANDOFF_LABEL: Record<string, string> = {
   modelo: "El agente decidió escalar",
   error: "Error del proveedor de IA",
   ventana: "Ventana de 24 h cerrada",
+  limite: "Se alcanzó el tope de respuestas de la IA",
   hostilidad: "El cliente se puso agresivo",
   manual_reply: "Respondiste desde el teléfono",
 };

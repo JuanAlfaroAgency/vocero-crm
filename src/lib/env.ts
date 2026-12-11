@@ -54,6 +54,13 @@ export const envSchema = z.object({
   // encabezado lo podría inventar cualquiera.
   ORIGEN_PROXY: z.string().optional(),
   AGENT_COALESCE_MS: z.coerce.number().int().min(0).default(6000),
+  // Tope de gasto del agente incluido. Sin ellas aplican los valores por
+  // defecto de server/ai/limites.ts, que es también quien las interpreta: uno
+  // mal escrito cae al valor por defecto en vez de tumbar el arranque.
+  AGENT_MAX_TURNS_PER_HOUR: z.string().optional(),
+  AGENT_MAX_TURNS_PER_DAY: z.string().optional(),
+  AGENT_MAX_INPUT_CHARS: z.string().optional(),
+  AGENT_MAX_OUTPUT_TOKENS: z.string().optional(),
   WA_MOCK_ENABLED: z.string().optional(),
   // API key de un cerebro externo que conduzca la conversación por /api/bot/*.
   // Sin ella, toda esa superficie responde 401.

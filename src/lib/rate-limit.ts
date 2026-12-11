@@ -90,6 +90,11 @@ export function clientIp(headers: Headers | null | undefined): string {
   return "local";
 }
 
+/** Olvida los intentos de una llave: empieza de cero. */
+export function clearRateLimit(key: string): void {
+  store().delete(key);
+}
+
 /** Solo para tests. */
 export function resetRateLimit(): void {
   store().clear();
