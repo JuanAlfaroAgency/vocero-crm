@@ -14,6 +14,7 @@ vi.mock("@/lib/db/tenant", () => ({ scoped: vi.fn() }));
 import {
   checkDatabase,
   checkMediaDir,
+  checkMetaSignature,
   checkWhatsApp,
   describeDbError,
   evaluateComposeEnv,
@@ -222,6 +223,27 @@ describe("checkMediaDir", () => {
     const r = await checkMediaDir(path.join(archivo, "media"));
     expect(r.status).toBe("fail");
     expect(r.fix).toContain("/data");
+  });
+});
+
+describe("checkMetaSignature", () => {
+  const conEntorno = (extra: Record<string, string>) => {
+    const { env } = evaluateEnv({ ...VALIDO, ...extra });
+    if (!env) throw new Error("el entorno de la prueba no valida");
+    return checkMetaSignature(env);
+  };
+
+  it("sin secreto: falla en producción y solo avisa fuera de ella", () => {
+    expect(conEntorno({ NODE_ENV: "production" }).status).toBe("fail");
+    const aviso = conEntorno({});
+    expect(aviso.status).toBe("warn");
+    expect(aviso.fix).toContain("META_APP_SECRET=");
+  });
+
+  it("con secreto: ok y sin imprimirlo", () => {
+    const r = conEntorno({ NODE_ENV: "production", META_APP_SECRET: "secreto-app-xyz" });
+    expect(r.status).toBe("ok");
+    expect(formatResult(r)).not.toContain("secreto-app-xyz");
   });
 });
 

@@ -210,6 +210,7 @@ describe("«Registrar en Meta» con la conexión guardada", () => {
       verifyToken: "verify-abc",
       isHttps: true,
       signatureLayer: false,
+      signatureRequired: false,
       instagramUrl: null,
       messengerUrl: null,
     });

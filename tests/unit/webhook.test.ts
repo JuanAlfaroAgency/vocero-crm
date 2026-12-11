@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  isSignatureRequired,
   isValidSignature,
   isValidWebhookToken,
   safeEqual,
@@ -46,9 +47,38 @@ describe("capa 2: firma x-hub-signature-256 (FR-042)", () => {
     expect(isValidSignature(body, null, secret)).toBe(false);
   });
 
-  it("sin secreto configurado la capa está desactivada → pasa", () => {
+  it("desarrollo sin secreto: la capa está desactivada → pasa", () => {
     expect(isValidSignature(body, null, undefined)).toBe(true);
     expect(isValidSignature(body, "sha256=basura", undefined)).toBe(true);
+  });
+
+  describe("en producción la firma es obligatoria", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    });
+
+    it("solo producción la exige", () => {
+      expect(isSignatureRequired("production")).toBe(true);
+      expect(isSignatureRequired("development")).toBe(false);
+      expect(isSignatureRequired("test")).toBe(false);
+    });
+
+    it("sin secreto rechaza todo, sin que la ruta lo pida, y dice por qué", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(isValidSignature(body, null, undefined)).toBe(false);
+      expect(isValidSignature(body, sign(body, ""), undefined)).toBe(false);
+      expect(isValidSignature(body, sign(body, ""), "")).toBe(false);
+      expect(error.mock.calls[0]?.[0]).toContain("META_APP_SECRET");
+    });
+
+    it("con secreto, la firma buena pasa y la mala no", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      expect(isValidSignature(body, sign(body, secret), secret)).toBe(true);
+      expect(isValidSignature(body, sign(body, "otro"), secret)).toBe(false);
+      expect(isValidSignature(body, null, secret)).toBe(false);
+    });
   });
 });
 

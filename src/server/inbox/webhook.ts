@@ -21,15 +21,40 @@ export function isValidWebhookToken(
 }
 
 /**
- * Capa 2 (opcional): firma HMAC-SHA256 de Meta sobre el body CRUDO.
- * Devuelve true si no hay secreto configurado (capa desactivada).
+ * ¿Se rechazan los avisos de Meta cuando falta `META_APP_SECRET`?
+ *
+ * En producción sí: sin el secreto no hay forma de saber si el aviso viene de
+ * Meta, y quien conozca la URL podría inventar mensajes que el agente
+ * contestaría de verdad. En desarrollo no, para poder probar con los mocks sin
+ * tener una app de Meta.
+ */
+export function isSignatureRequired(
+  nodeEnv: string | undefined = process.env.NODE_ENV
+): boolean {
+  return nodeEnv === "production";
+}
+
+/**
+ * Capa 2: firma HMAC-SHA256 de Meta sobre el body CRUDO. Sin secreto
+ * configurado, en producción se rechaza todo (ver `isSignatureRequired`) y en
+ * desarrollo la capa queda desactivada. La exigencia es el valor por defecto
+ * para que ninguna ruta tenga que acordarse de pedirla.
  */
 export function isValidSignature(
   rawBody: string,
   signatureHeader: string | null,
-  appSecret: string | undefined
+  appSecret: string | undefined,
+  required: boolean = isSignatureRequired()
 ): boolean {
-  if (!appSecret) return true;
+  if (!appSecret) {
+    if (required) {
+      console.error(
+        "[webhook] aviso de Meta rechazado: falta META_APP_SECRET en esta " +
+          "instancia, así que no entrará ningún mensaje hasta configurarlo"
+      );
+    }
+    return !required;
+  }
   if (!signatureHeader?.startsWith("sha256=")) return false;
   const expected = createHmac("sha256", appSecret)
     .update(rawBody, "utf8")

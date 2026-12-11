@@ -403,8 +403,9 @@ Embedded Signup. Hay dos formas de obtenerlo:
    **URL del webhook** y el **verify token** que Vocero te muestra, y suscribe
    el campo `messages` (y `message_template_status_update` si usarás
    plantillas). Es una sola vez por app.
-5. Recomendado: agrega `META_APP_SECRET` (App Secret de tu app) a las
-   variables de la instancia para la verificación de firma de cada evento.
+5. **Obligatorio en producción**: agrega `META_APP_SECRET` (App Secret de tu
+   app) a las variables de la instancia. Con él se verifica la firma de cada
+   evento; sin él, Vocero rechaza los avisos de Meta y no entra ningún mensaje.
 
 ### Modo agencia (Tech Provider) — para agencias
 
@@ -462,8 +463,9 @@ del cliente se conecta con el **override de callback por WABA**:
 
 > ⚠️ **Seguridad**: la URL del webhook contiene el verify token como segmento
 > secreto — trátala como una contraseña (no la publiques ni la mandes por
-> canales inseguros). En modo directo puedes añadir la capa extra de firma con
-> `META_APP_SECRET`.
+> canales inseguros). En producción además es obligatorio `META_APP_SECRET`, el
+> App Secret de la app que manda los avisos (en modo agencia, la de la
+> agencia): sin él se rechazan todos.
 >
 > ℹ️ **Limitación conocida de Meta**: los eventos de estado de PLANTILLAS
 > (`message_template_status_update`) no siguen el override de callback — van a

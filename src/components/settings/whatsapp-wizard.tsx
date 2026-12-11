@@ -28,6 +28,8 @@ type WebhookInfo = {
   verifyToken: string;
   isHttps: boolean;
   signatureLayer: boolean;
+  /** Sin App Secret, esta instancia rechaza los avisos de Meta. */
+  signatureRequired: boolean;
 };
 
 /** Lo que devuelve el registro del webhook en Meta (al guardar o a demanda). */
@@ -577,12 +579,19 @@ function WebhookCard({
             (META_APP_SECRET configurado): cada evento se valida con
             x-hub-signature-256.
           </p>
+        ) : webhook.signatureRequired ? (
+          <p className="flex items-start gap-2 rounded-md border border-warning-soft bg-warning-tint p-3 text-xs text-warning-text">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Falta el App Secret: por seguridad, Vocero está rechazando los
+            avisos de Meta y no entrará ningún mensaje. Agrega META_APP_SECRET
+            a las variables de la instancia (en Meta: tu app → Configuración →
+            Básica) y reinicia Vocero.
+          </p>
         ) : (
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" /> Sin App Secret
-            configurado: el webhook queda protegido por la URL secreta (normal
-            en modo agencia). Para la capa extra de firma, agrega
-            META_APP_SECRET a la instancia.
+            configurado: en desarrollo el webhook queda protegido solo por la
+            URL secreta. En producción META_APP_SECRET es obligatorio.
           </p>
         )}
       </CardContent>

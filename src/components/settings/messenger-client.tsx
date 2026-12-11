@@ -41,6 +41,7 @@ type WebhookInfo = {
   verifyToken: string;
   isHttps: boolean;
   signatureLayer: boolean;
+  signatureRequired: boolean;
 };
 
 const HELP: Record<Source, { title: string; items: string[] }> = {
@@ -338,7 +339,9 @@ export function MessengerClient() {
                 ? "Con secreto configurado, cada entrega se verifica con su firma HMAC; sin él, la protección es el segmento secreto de la URL."
                 : webhook.signatureLayer
                   ? "Cada entrega se verifica con la firma del App Secret de tu app."
-                  : "Define META_APP_SECRET en la instancia para que además se verifique la firma de cada entrega."}
+                  : webhook.signatureRequired
+                    ? "Falta META_APP_SECRET en la instancia: Vocero está rechazando los avisos de Meta y no entrará ningún mensaje."
+                    : "Define META_APP_SECRET en la instancia para que además se verifique la firma de cada entrega. En producción es obligatorio."}
             </p>
           </CardContent>
         </Card>

@@ -18,6 +18,7 @@ import {
   checkDispatch,
   checkDatabase,
   checkMediaDir,
+  checkMetaSignature,
   checkWhatsApp,
   evaluateComposeEnv,
   evaluateEnv,
@@ -70,6 +71,7 @@ if (!env) {
   const db = await checkDatabase(env.DATABASE_URL);
   section("Base de datos", [db]);
   section("Adjuntos", [await checkMediaDir(env.MEDIA_DIR)]);
+  section("Firma de Meta", [checkMetaSignature(env)]);
   if (db.status === "ok") {
     section("WhatsApp", await checkWhatsApp());
     await getSql()

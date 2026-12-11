@@ -5,6 +5,7 @@ import { getDb, PG_CONNECTION_OPTIONS, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { envSchema, safeParseEnv, type Env } from "@/lib/env";
 import { leerConfigDespacho } from "@/server/brains/config";
+import { isSignatureRequired } from "@/server/inbox/webhook";
 import { GENERATED_SECRETS, PLACEHOLDER_PREFIX } from "@/server/doctor/init-env";
 import { probeMediaDir } from "@/server/media-dir";
 import { testConnection, type ConnectionCheck } from "@/server/whatsapp/connect";
@@ -335,6 +336,33 @@ export async function checkMediaDir(dir: string): Promise<CheckResult> {
     label: "MEDIA_DIR",
     detail: `${media.dir} no es escribible (${media.code}): adjuntos, logo e icono no se podrían guardar`,
     fix: "fuera de Docker: apunta MEDIA_DIR a un directorio escribible (o quítala: el default es ./.dev-media). En Docker no la definas: la imagen usa /data/media y docker compose monta el volumen en /data",
+  };
+}
+
+/* ---------- Firma de Meta ---------- */
+
+/**
+ * Sin `META_APP_SECRET`, en producción el webhook rechaza todos los avisos: la
+ * app arranca sana y aun así no entra ningún mensaje. Fuera de producción es
+ * solo un aviso, porque este comando se corre a menudo antes de desplegar.
+ */
+export function checkMetaSignature(env: Env): CheckResult {
+  const label = "META_APP_SECRET";
+  if (env.META_APP_SECRET) {
+    return {
+      status: "ok",
+      label,
+      detail: `${describeValue(label, env.META_APP_SECRET)}: cada aviso de Meta se comprueba con su firma`,
+    };
+  }
+  const required = isSignatureRequired(env.NODE_ENV);
+  return {
+    status: required ? "fail" : "warn",
+    label,
+    detail: required
+      ? "falta: Vocero rechaza los avisos de Meta y no entrará ningún mensaje"
+      : "no definida: en producción Vocero rechazará los avisos de Meta y no entrará ningún mensaje",
+    fix: "en las variables de la instancia: META_APP_SECRET=<App Secret> (developers.facebook.com → tu app → Configuración → Básica) y reinicia la app",
   };
 }
 

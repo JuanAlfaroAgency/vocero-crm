@@ -74,6 +74,7 @@ services:
       #   sync: false
       # - key: OPENROUTER_MODEL
       #   value: anthropic/claude-sonnet-4.5
+      # (META_APP_SECRET es obligatoria antes de conectar WhatsApp)
       # - key: META_APP_SECRET
       #   sync: false
       # - key: AGENDA

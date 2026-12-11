@@ -1,6 +1,7 @@
 import { apiError, withConfigurador } from "@/lib/api";
 import { getEnv } from "@/lib/env";
 import { isChannelEnabled } from "@/server/channels/enabled";
+import { isSignatureRequired } from "@/server/inbox/webhook";
 import { registerWebhookForNumber } from "@/server/whatsapp/connect";
 import { getCredentialsByOrg } from "@/server/whatsapp/credentials";
 import { webhookUrl, webhookVerifyToken } from "@/server/whatsapp/webhook-url";
@@ -28,6 +29,7 @@ export const GET = withConfigurador(async () => {
     verifyToken: env.META_WEBHOOK_VERIFY_TOKEN,
     isHttps: url.startsWith("https://"),
     signatureLayer: Boolean(env.META_APP_SECRET),
+    signatureRequired: isSignatureRequired(),
   });
 });
 

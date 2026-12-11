@@ -7,7 +7,27 @@ const { version } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8")
 ) as { version: string };
 
+/**
+ * Protecciones estándar del navegador, en todas las respuestas.
+ *
+ * HSTS va solo en producción y sin `includeSubDomains`: el navegador lo
+ * recuerda un año, y el dominio del negocio puede tener otros subdominios que
+ * no son de Vocero. Los adjuntos ya traen su propio `nosniff` y su CSP
+ * (`server/whatsapp/media-headers.ts`).
+ */
+const securityHeaders = [
+  // Nadie puede mostrar el panel dentro de otra página para robar clics.
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
+    : []),
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   // standalone es para la imagen Docker (Linux). En Windows el trazado crea
   // symlinks que requieren permisos elevados, así que ahí se omite.
   output: process.platform === "win32" ? undefined : "standalone",

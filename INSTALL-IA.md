@@ -65,8 +65,13 @@ dentro: README → «Instalación» → «Otras plataformas».
 `DOMAIN` solo aplica en la Ruta B (para Caddy). `MEDIA_DIR` no va en la tabla
 a propósito: la imagen ya la trae (`/data/media`, dentro del volumen de `/data`).
 
+`META_APP_SECRET` no hace falta para instalar, pero sí antes de conectar
+WhatsApp: en producción, sin él, Vocero rechaza los avisos de Meta y no entra
+ningún mensaje. El usuario lo pone en las variables de la instancia, nunca en
+el chat.
+
 Opcionales, que NO se preguntan (el usuario los agrega después; la guía de
-cada uno está en `.env.example`): `META_APP_SECRET`, `BOT_API_KEY` y
+cada uno está en `.env.example`): `BOT_API_KEY` y
 `BRAIN_HEALTH_URL` (un cerebro externo como Nea), `AGENDA=on`,
 `ATRIBUCION=on` y `CHANNELS`.
 

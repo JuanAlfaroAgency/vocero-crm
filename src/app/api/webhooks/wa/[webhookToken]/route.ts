@@ -11,7 +11,8 @@ import { processTemplateStatusValue } from "@/server/whatsapp/template-events";
 /**
  * Webhook público de WhatsApp (contrato webhook.md).
  * Capa 1: el segmento [webhookToken] debe coincidir (si no → 404 sin efectos).
- * Capa 2: firma x-hub-signature-256 solo si META_APP_SECRET está configurado.
+ * Capa 2: firma x-hub-signature-256 con META_APP_SECRET. En producción es
+ * obligatoria: sin el secreto configurado, todo POST responde 401.
  * El POST siempre responde 200 tras validar; el procesamiento va en after().
  */
 export const dynamic = "force-dynamic";
